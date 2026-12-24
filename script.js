@@ -257,6 +257,7 @@ function enableDrag(card) {
     card.addEventListener('pointercancel', up);
   });
 }
+
 // ========================================
 // HTML 특수문자 처리
 // ========================================
@@ -370,7 +371,6 @@ if (resetButton) {
     render();
   });
 }
-
 // ========================================
 // 이미지 로딩 대기
 // ========================================
@@ -448,6 +448,313 @@ function createCroppedPhotoData(img, targetRatio = 1) {
   return cropCanvas.toDataURL('image/png');
 }
 
+
+// ========================================
+// iOS 전용 PNG 렌더러
+// html2canvas의 DOM 캡처를 거치지 않고, 업로드된 data URL 사진으로
+// 별도 캔버스에 포스터를 구성합니다.
+// ========================================
+
+function xmlEscape(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&apos;'
+  }[ch]));
+}
+
+async function renderIOSPosterPNG() {
+  // FileReader로 읽어 둔 사진 data URL을 직접 사용합니다.
+  const W = 1472;
+  const H = Math.round(W * 981 / 736);
+  const scale = W / poster.getBoundingClientRect().width;
+
+  const canvas = document.createElement('canvas');
+
+  canvas.width = W;
+  canvas.height = H;
+
+  const ctx = canvas.getContext('2d', { alpha: true });
+
+  if (!ctx) {
+    throw new Error('PNG 렌더링용 캔버스를 만들지 못했어요.');
+  }
+
+  const themes = {
+    blue: ['#254b70', '#153657', '#102a49'],
+    red: ['#c63c34', '#a82d2b', '#872422'],
+    green: ['#376452', '#244c42', '#193a36']
+  };
+
+  const colors = themes[activeTheme] || themes.blue;
+
+  const bg = ctx.createRadialGradient(
+    W * .5, H * .45, 0,
+    W * .5, H * .45, W * .78
+  );
+
+  bg.addColorStop(0, colors[0]);
+  bg.addColorStop(.62, colors[1]);
+  bg.addColorStop(1, colors[2]);
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const posterRect = poster.getBoundingClientRect();
+  const stageRect = treeStage.getBoundingClientRect();
+
+  const stageX = (stageRect.left - posterRect.left) * scale;
+  const stageY = (stageRect.top - posterRect.top) * scale;
+
+  // 포스터 상단 정보
+  ctx.save();
+
+  ctx.fillStyle = 'rgba(210,200,178,.67)';
+  ctx.font = `${Math.max(12, 9 * scale)}px Arial, sans-serif`;
+  ctx.textBaseline = 'top';
+
+  ctx.fillText('THE YEAR IN PICTURES', W * .05, H * .034);
+
+  ctx.textAlign = 'right';
+  ctx.fillText('NO. 2026 — 12', W * .95, H * .034);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f5d76d';
+  ctx.font = `${Math.max(42, 52 * scale)}px Georgia, serif`;
+  ctx.fillText('★', W / 2, H * .065);
+
+  const sparkles = [
+    [.13, .17, '✳', 20, '#f6d45e'],
+    [.87, .22, '✦', 15, '#f08a9d'],
+    [.08, .39, '✧', 15, '#f08a9d'],
+    [.91, .48, '✦', 22, '#f6d45e'],
+    [.16, .65, '✳', 13, '#f08a9d'],
+    [.83, .70, '✧', 16, '#f08a9d']
+  ];
+
+  sparkles.forEach(([x, y, char, size, color]) => {
+    ctx.fillStyle = color;
+    ctx.font = `${size * scale}px Georgia, serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(char, W * x, H * y);
+  });
+
+  ctx.restore();
+
+  // 사진 프레임과 사진
+  const cards = [...treeStage.querySelectorAll('.photo-card')];
+
+  for (const card of cards) {
+    const index = Number(card.dataset.index);
+    const photo = photos[index];
+
+    if (!photo) continue;
+
+    if (
+      typeof photo.src !== 'string' ||
+      !photo.src.startsWith('data:image/')
+    ) {
+      throw new Error(
+        '사진 원본을 안전하게 불러오지 못했어요. 사진을 다시 추가해주세요.'
+      );
+    }
+
+    const img = new Image();
+    img.src = photo.src;
+
+    try {
+      if (img.decode) {
+        await img.decode();
+      } else {
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+        });
+      }
+    } catch (_) {
+      throw new Error('사진을 불러오지 못했어요. 사진을 다시 추가해주세요.');
+    }
+
+    const x = stageX + card.offsetLeft * scale;
+    const y = stageY + card.offsetTop * scale;
+    const cw = card.offsetWidth * scale;
+    const ch = card.offsetHeight * scale;
+
+    const style = getComputedStyle(card);
+
+    const angle =
+      (parseFloat(style.getPropertyValue('--r')) || 0) *
+      Math.PI / 180;
+
+    const padX = parseFloat(style.paddingLeft) * scale;
+    const padTop = parseFloat(style.paddingTop) * scale;
+    const border = Math.max(
+      1,
+      parseFloat(style.borderLeftWidth) * scale || 1
+    );
+
+    const photoSize = Math.max(
+      1,
+      cw - padX * 2 - border * 2
+    );
+
+    ctx.save();
+
+    ctx.translate(x + cw / 2, y + ch / 2);
+    ctx.rotate(angle);
+    ctx.translate(-cw / 2, -ch / 2);
+
+    ctx.shadowColor = 'rgba(7,24,39,.40)';
+    ctx.shadowBlur = 12 * scale;
+    ctx.shadowOffsetX = 2 * scale;
+    ctx.shadowOffsetY = 5 * scale;
+
+    ctx.fillStyle = '#f4efe3';
+    ctx.fillRect(0, 0, cw, ch);
+
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = border;
+
+    ctx.strokeRect(
+      border / 2,
+      border / 2,
+      cw - border,
+      ch - border
+    );
+
+    const ix = padX + border;
+    const iy = padTop + border;
+    const iw = Math.min(
+      photoSize,
+      cw - ix - padX - border
+    );
+    const ih = iw;
+
+    ctx.save();
+
+    ctx.beginPath();
+    ctx.rect(ix, iy, iw, ih);
+    ctx.clip();
+
+    ctx.filter = 'saturate(.88) contrast(1.03)';
+
+    const ratio = Math.max(
+      iw / img.naturalWidth,
+      ih / img.naturalHeight
+    );
+
+    const dw = img.naturalWidth * ratio;
+    const dh = img.naturalHeight * ratio;
+
+    ctx.drawImage(
+      img,
+      ix + (iw - dw) / 2,
+      iy + (ih - dh) / 2,
+      dw,
+      dh
+    );
+
+    ctx.filter = 'none';
+    ctx.restore();
+
+    ctx.fillStyle = '#5e554a';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = `${Math.max(9, 8 * scale)}px Georgia, serif`;
+
+    ctx.fillText(
+      `MEMORY · ${String(index + 1).padStart(2, '0')}`,
+      7 * scale,
+      ch - 4 * scale
+    );
+
+    ctx.restore();
+  }
+
+  // 하단 문구
+  const subtitle =
+    document.getElementById('posterSub').textContent || '';
+
+  const titleEl = document.getElementById('posterTitle');
+
+  const titleLines = (
+    titleEl.innerText || titleEl.textContent || ''
+  ).split(/\n+/).filter(Boolean);
+
+  ctx.save();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f1a093';
+  ctx.font = `italic ${Math.max(18, 15 * scale)}px Georgia, serif`;
+
+  ctx.fillText(subtitle, W / 2, H * .785);
+
+  ctx.fillStyle = '#f18c7e';
+  ctx.strokeStyle = '#7c2e36';
+  ctx.lineWidth = 1.5 * scale;
+
+  const titleFont = Math.max(44, 70 * scale);
+
+  ctx.font = `${titleFont}px Georgia, serif`;
+
+  titleLines.forEach((line, i) => {
+    const y = H * .855 + i * titleFont * .82;
+
+    ctx.strokeText(line, W / 2, y);
+    ctx.fillText(line, W / 2, y);
+  });
+
+  ctx.fillStyle = '#f0e7d4';
+  ctx.font = `${Math.max(12, 10 * scale)}px Arial, sans-serif`;
+
+  ctx.textAlign = 'left';
+
+  ctx.fillText(
+    `✳ ${document.getElementById('posterDate').textContent}`,
+    W * .1,
+    H * .93
+  );
+
+  ctx.textAlign = 'right';
+  ctx.fillText('Little Archive', W * .9, H * .93);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(212,209,196,.7)';
+  ctx.font = `${Math.max(10, 8 * scale)}px Arial, sans-serif`;
+
+  ctx.fillText('@hee_archive_', W / 2, H * .978);
+
+  ctx.restore();
+
+  // Safari에서 toBlob 대신 data URL 방식으로 PNG 추출
+  let dataUrl;
+
+  try {
+    dataUrl = canvas.toDataURL('image/png');
+  } catch (error) {
+    console.error('iOS canvas export error:', error);
+    throw new Error(`아이폰 PNG 변환 실패: ${error.message}`);
+  }
+
+  if (!dataUrl || dataUrl === 'data:,') {
+    throw new Error(
+      'PNG 이미지 생성에 실패했어요. 사진 수를 줄여 다시 시도해주세요.'
+    );
+  }
+
+  const base64 = dataUrl.split(',')[1];
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+
+  return new Blob([bytes], { type: 'image/png' });
+}
 // ========================================
 // 포스터 이미지 생성 및 저장
 // ========================================
@@ -459,6 +766,7 @@ const closeSaveModal = document.getElementById('closeSaveModal');
 const downloadImageButton = document.getElementById('downloadImageButton');
 const shareImageButton = document.getElementById('shareImageButton');
 const saveHelp = document.getElementById('saveHelp');
+const iosPosterPreview = document.getElementById('iosPosterPreview');
 
 let currentImageBlob = null;
 let currentImageUrl = null;
@@ -467,6 +775,43 @@ let currentImageUrl = null;
 function isIOSDevice() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+// 아이폰 전용: 캔버스 변환 없이 포스터 DOM을 팝업에 표시
+function openIOSCaptureModal() {
+  if (!iosPosterPreview) {
+    throw new Error(
+      '아이폰 저장 미리보기 영역을 찾지 못했어요. 페이지를 새로고침한 뒤 다시 시도해주세요.'
+    );
+  }
+
+  const clonedPoster = poster.cloneNode(true);
+
+  clonedPoster.id = 'iosPosterClone';
+
+  clonedPoster.querySelectorAll('.photo-card.dragging').forEach(card => {
+    card.classList.remove('dragging');
+  });
+
+  clonedPoster.style.width = '100%';
+  clonedPoster.style.maxWidth = 'none';
+  clonedPoster.style.margin = '0';
+  clonedPoster.style.transform = 'none';
+
+  iosPosterPreview.replaceChildren(clonedPoster);
+  iosPosterPreview.hidden = false;
+  savePreview.hidden = true;
+
+  downloadImageButton.hidden = true;
+  shareImageButton.hidden = true;
+
+  saveHelp.textContent =
+    '화면에 표시된 포스터를 스크린샷으로 촬영한 뒤, 사진 앱에서 포스터 부분만 잘라 저장해주세요.';
+
+  saveModal.classList.add('ios-capture-mode');
+  saveModal.hidden = false;
+
+  document.body.classList.add('save-modal-open');
 }
 
 // 저장 미리보기 열기
@@ -479,7 +824,14 @@ function openSaveModal(blob) {
   currentImageUrl = URL.createObjectURL(blob);
 
   savePreview.src = currentImageUrl;
+  savePreview.hidden = false;
 
+  if (iosPosterPreview) {
+    iosPosterPreview.hidden = true;
+    iosPosterPreview.replaceChildren();
+  }
+
+  saveModal.classList.remove('ios-capture-mode');
   saveModal.hidden = false;
 
   document.body.classList.add('save-modal-open');
@@ -508,6 +860,14 @@ function closeModal() {
   document.body.classList.remove('save-modal-open');
 
   savePreview.removeAttribute('src');
+  savePreview.hidden = false;
+
+  if (iosPosterPreview) {
+    iosPosterPreview.hidden = true;
+    iosPosterPreview.replaceChildren();
+  }
+
+  saveModal.classList.remove('ios-capture-mode');
 
   if (currentImageUrl) {
     URL.revokeObjectURL(currentImageUrl);
@@ -516,6 +876,7 @@ function closeModal() {
 
   currentImageBlob = null;
 }
+
 // PC 및 Android PNG 다운로드
 function downloadCurrentImage() {
   if (!currentImageBlob || !currentImageUrl) return;
@@ -542,10 +903,6 @@ saveButton.addEventListener('click', async () => {
   saveButton.disabled = true;
 
   try {
-    if (!window.html2canvas) {
-      throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
-    }
-
     // 이미지 로딩 대기
     await waitForImages(poster);
 
@@ -558,6 +915,18 @@ saveButton.addEventListener('click', async () => {
     await new Promise(resolve => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
+
+    // 아이폰은 별도 렌더러로 PNG 생성
+    if (isIOSDevice()) {
+      const iosBlob = await renderIOSPosterPNG();
+
+      openSaveModal(iosBlob);
+      return;
+    }
+
+    if (!window.html2canvas) {
+      throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
+    }
 
     const posterWidth = poster.offsetWidth;
     const posterHeight = poster.offsetHeight;
@@ -573,8 +942,7 @@ saveButton.addEventListener('click', async () => {
 
     // 포스터 캡처
     const canvas = await html2canvas(poster, {
-      // 아이폰은 메모리 부담을 줄이기 위해 배율 2 적용
-      scale: isIOSDevice() ? 2 : 3,
+      scale: 3,
 
       width: posterWidth,
       height: posterHeight,
@@ -631,40 +999,25 @@ saveButton.addEventListener('click', async () => {
       }
     });
 
-    // ========================================
     // Canvas → PNG Blob 변환
-    // ========================================
+    const blob = await new Promise((resolve, reject) => {
+      try {
+        canvas.toBlob(result => {
+          if (!result) {
+            return reject(new Error('PNG 변환에 실패했어요.'));
+          }
 
-    let blob;
-
-    try {
-      blob = await new Promise((resolve, reject) => {
-        try {
-          canvas.toBlob(result => {
-            if (!result) {
-              reject(new Error('PNG 변환에 실패했어요.'));
-              return;
-            }
-
-            resolve(result);
-          }, 'image/png');
-
-        } catch (error) {
-          reject(error);
-        }
-      });
-
-    } catch (error) {
-      console.error('캔버스 PNG 변환 실패:', error);
-
-      throw new Error(`이미지 변환 오류: ${error.message}`);
-    }
+          resolve(result);
+        }, 'image/png');
+      } catch (error) {
+        reject(error);
+      }
+    });
 
     if (!blob) {
       throw new Error('이미지 변환에 실패했어요. 다시 시도해주세요.');
     }
 
-    // 저장 미리보기 열기
     openSaveModal(blob);
 
   } catch (error) {
@@ -705,7 +1058,6 @@ shareImageButton.addEventListener('click', async () => {
       await navigator.share({
         files: [imageFile],
         title: 'Our Christmas Archive',
-        text: 'My Christmas Memories'
       });
 
     } else {
