@@ -1,3 +1,4 @@
+
 const MAX_PHOTOS = 15;
 
 const photoInput = document.getElementById('photoInput');
@@ -371,6 +372,7 @@ if (resetButton) {
     render();
   });
 }
+
 // ========================================
 // 이미지 로딩 대기
 // ========================================
@@ -451,8 +453,7 @@ function createCroppedPhotoData(img, targetRatio = 1) {
 
 // ========================================
 // iOS 전용 PNG 렌더러
-// html2canvas의 DOM 캡처를 거치지 않고, 업로드된 data URL 사진으로
-// 별도 캔버스에 포스터를 구성합니다.
+// 기존 함수는 남겨두지만 저장 과정에서는 사용하지 않습니다.
 // ========================================
 
 function xmlEscape(value) {
@@ -755,6 +756,7 @@ async function renderIOSPosterPNG() {
 
   return new Blob([bytes], { type: 'image/png' });
 }
+
 // ========================================
 // 포스터 이미지 생성 및 저장
 // ========================================
@@ -909,20 +911,18 @@ saveButton.addEventListener('click', async () => {
     // 폰트 로딩 대기
     if (document.fonts) {
       await document.fonts.ready;
+
+      await Promise.all([
+        document.fonts.load('1em "DM Serif Display"'),
+        document.fonts.load('1em "Gowun Batang"'),
+        document.fonts.load('1em "Jua"')
+      ]);
     }
 
     // 화면 렌더링 대기
     await new Promise(resolve => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
-
-    // 아이폰은 별도 렌더러로 PNG 생성
-    if (isIOSDevice()) {
-      const iosBlob = await renderIOSPosterPNG();
-
-      openSaveModal(iosBlob);
-      return;
-    }
 
     if (!window.html2canvas) {
       throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
@@ -942,7 +942,7 @@ saveButton.addEventListener('click', async () => {
 
     // 포스터 캡처
     const canvas = await html2canvas(poster, {
-      scale: 3,
+      scale: isIOSDevice() ? 2 : 3,
 
       width: posterWidth,
       height: posterHeight,
@@ -1057,7 +1057,7 @@ shareImageButton.addEventListener('click', async () => {
     ) {
       await navigator.share({
         files: [imageFile],
-        title: 'Our Christmas Archive',
+        title: 'Our Christmas Archive'
       });
 
     } else {
