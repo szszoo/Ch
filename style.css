@@ -1,0 +1,787 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Gowun+Batang:wght@400;700&family=Jua&display=swap');
+
+:root {
+    font-family: 'Gowun Batang', serif;
+    color: #e9e5d9;
+    background: #0c1c2b;
+    font-synthesis: none;
+    --coral: #f18b7d;
+    --cream: #f4eedf;
+    --muted: #9daab2;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+    background: radial-gradient(ellipse at 50% 0%, #203b56 0, #0c1c2b 60%);
+    min-height: 100vh;
+}
+
+/* =========================
+   전체 레이아웃
+========================= */
+
+.app-shell {
+    max-width: 1320px;
+    margin: auto;
+    padding: 0 54px;
+}
+
+.topbar {
+    height: 74px;
+    border-bottom: 1px solid #ffffff22;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: 11px 'Jua', sans-serif;
+    letter-spacing: 1.7px;
+    color: #c6d0d2;
+}
+
+.brand {
+    color: inherit;
+    text-decoration: none;
+}
+
+.top-note {
+    color: #788b98;
+}
+
+.intro {
+    text-align: center;
+    padding: 53px 0 38px;
+}
+
+.eyebrow {
+    font: 10px 'Jua', sans-serif;
+    letter-spacing: 3px;
+    color: #e4a49b;
+    margin: 0 0 14px;
+}
+
+.intro h1 {
+    font: clamp(42px, 6vw, 72px)/.98 'DM Serif Display', serif;
+    font-weight: 400;
+    letter-spacing: -1.8px;
+    margin: 0;
+    color: #f4eedf;
+}
+
+    .intro h1 em {
+        color: #f18b7d;
+    }
+
+.intro-copy {
+    font-size: 13px;
+    line-height: 1.8;
+    color: #a9b7bd;
+    margin: 18px 0 0;
+}
+
+.mobile-only {
+    display: none;
+}
+
+/* =========================
+   작업 영역
+========================= */
+
+.workspace {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+    gap: 50px;
+    align-items: start;
+}
+
+/* =========================
+   편집 패널
+========================= */
+
+.editor-panel {
+    padding: 24px 23px;
+    background: #102638;
+    border: 1px solid #ffffff1c;
+    box-shadow: 0 20px 60px #0002;
+}
+
+.panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #e59a8f;
+    font: 10px 'Jua', sans-serif;
+    letter-spacing: 1.5px;
+}
+
+.tiny-star {
+    font-size: 16px;
+}
+
+.editor-panel h2 {
+    font-size: 19px;
+    margin: 15px 0 8px;
+    color: #f2ecdf;
+}
+
+.panel-desc {
+    font-size: 11px;
+    line-height: 1.8;
+    color: #9eafb7;
+    margin: 0 0 18px;
+}
+
+    .panel-desc strong {
+        font-weight: 700;
+        color: #d4dce0;
+    }
+
+.upload-button {
+    height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid #e58e82;
+    color: #f2b0a5;
+    font: 12px 'Jua', sans-serif;
+    cursor: pointer;
+    transition: .2s;
+}
+
+    .upload-button:hover {
+        background: #e58e82;
+        color: #102638;
+    }
+
+    .upload-button span {
+        font-size: 18px;
+    }
+
+.photo-count {
+    font: 9px 'Jua', sans-serif;
+    letter-spacing: 1.2px;
+    color: #8fa0a9;
+    margin: 16px 0 9px;
+}
+
+    .photo-count strong {
+        color: #f2b0a5;
+        font-size: 13px;
+    }
+
+.thumb-list {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    min-height: 43px;
+}
+
+.empty-thumb {
+    grid-column: 1/-1;
+    color: #738794;
+    font-size: 10px;
+    margin: 5px 0;
+}
+
+.thumb {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: #21394a;
+    border: 1px solid #ffffff30;
+}
+
+    .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .thumb button {
+        position: absolute;
+        right: 1px;
+        top: 1px;
+        border: 0;
+        background: #10202ddd;
+        color: white;
+        width: 17px;
+        height: 17px;
+        font-size: 12px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+.panel-divider {
+    height: 1px;
+    background: #ffffff1b;
+    margin: 22px 0;
+}
+
+.field-label {
+    display: block;
+    font: 10px 'Jua', sans-serif;
+    letter-spacing: .7px;
+    color: #9aabb2;
+    margin: 13px 0 6px;
+}
+
+.text-input {
+    width: 100%;
+    height: 35px;
+    border: 1px solid #ffffff25;
+    background: #0c1d2b;
+    color: #eee8dc;
+    padding: 0 10px;
+    font: 11px 'Gowun Batang', serif;
+    outline: none;
+}
+
+    .text-input:focus {
+        border-color: #e58e82;
+    }
+
+/* =========================
+   배경 테마
+========================= */
+
+.theme-picker {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.theme-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #f5e9d8;
+    background: #173a5b;
+    cursor: pointer;
+    outline: 1px solid transparent;
+    outline-offset: 3px;
+}
+
+    .theme-dot.red {
+        background: #a92e2a;
+    }
+
+    .theme-dot.green {
+        background: #254d42;
+    }
+
+    .theme-dot.active {
+        outline-color: #f1a096;
+    }
+
+.reset-button {
+    border: 0;
+    background: none;
+    color: #7f949e;
+    font: 10px 'Jua', sans-serif;
+    padding: 20px 0 0;
+    cursor: pointer;
+}
+
+/* =========================
+   포스터 미리보기
+========================= */
+
+.preview-area {
+    min-width: 0;
+}
+
+.preview-label {
+    display: flex;
+    justify-content: space-between;
+    color: #8296a1;
+    font: 9px 'Jua', sans-serif;
+    letter-spacing: 1.3px;
+    margin: 0 0 12px;
+}
+
+.poster {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(100%, 650px);
+    aspect-ratio: 736 / 981;
+    margin: auto;
+    background: radial-gradient(ellipse at 50% 45%, #254b70 0, #153657 58%, #102a49 100%);
+    color: #f3e8d4;
+    box-shadow: 0 22px 65px #0006;
+    transition: background .3s;
+    /* 캡처 렌더링 안정화 */
+    contain: layout paint;
+}
+
+    .poster.theme-red {
+        background: radial-gradient(ellipse at 50% 45%, #c63c34 0, #a82d2b 62%, #872422 100%);
+    }
+
+    .poster.theme-green {
+        background: radial-gradient(ellipse at 50% 45%, #376452 0, #244c42 62%, #193a36 100%);
+    }
+
+/* =========================
+   빈티지 종이 질감
+========================= */
+
+.paper-grain {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: .16;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+    pointer-events: none;
+}
+
+/* =========================
+   상단 장식
+========================= */
+
+.poster-topline {
+    position: absolute;
+    top: 3.4%;
+    left: 5%;
+    right: 5%;
+    display: flex;
+    justify-content: space-between;
+    font: clamp(6px, .8vw, 9px) 'Jua', sans-serif;
+    letter-spacing: 1.4px;
+    color: #d2c8b2aa;
+}
+
+.top-star {
+    position: absolute;
+    top: 6.5%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: serif;
+    font-size: clamp(34px, 5vw, 58px);
+    line-height: 1;
+    color: #f5d76d;
+    text-shadow: 0 0 18px #f5d76d77;
+    z-index: 3;
+}
+
+.sparkle {
+    position: absolute;
+    color: #f6d45e;
+    z-index: 1;
+    text-shadow: 0 0 8px #f6d45e55;
+    pointer-events: none;
+}
+
+.s1 {
+    left: 13%;
+    top: 17%;
+    font-size: 20px;
+}
+
+.s2 {
+    right: 13%;
+    top: 22%;
+    font-size: 15px;
+    color: #f08a9d;
+}
+
+.s3 {
+    left: 8%;
+    top: 39%;
+    font-size: 15px;
+    color: #f08a9d;
+}
+
+.s4 {
+    right: 9%;
+    top: 48%;
+    font-size: 22px;
+}
+
+.s5 {
+    left: 16%;
+    top: 65%;
+    font-size: 13px;
+    color: #f08a9d;
+}
+
+.s6 {
+    right: 17%;
+    top: 70%;
+    font-size: 16px;
+    color: #f08a9d;
+}
+
+/* =========================
+   크리스마스 트리 영역
+========================= */
+
+.tree-stage {
+    position: absolute;
+    top: 12%;
+    left: 4%;
+    right: 4%;
+    bottom: 22%;
+}
+
+/* =========================
+   사진 프레임
+========================= */
+
+.photo-card {
+    position: absolute;
+    width: var(--w);
+    left: var(--x);
+    top: var(--y);
+    padding: clamp(4px, .7vw, 8px) clamp(4px, .7vw, 8px) clamp(13px, 1.8vw, 19px);
+    background: #f4efe3;
+    border: 1px solid #fff;
+    box-shadow: 2px 5px 12px #07182766, 0 1px 2px #07182733;
+    transform: rotate(var(--r));
+    transform-origin: center center;
+    cursor: grab;
+    touch-action: none;
+    transition: box-shadow .15s, filter .15s;
+    z-index: 2;
+}
+
+    .photo-card:active {
+        cursor: grabbing;
+    }
+
+    .photo-card.dragging {
+        z-index: 30;
+        box-shadow: 0 12px 28px #0008, 0 0 0 2px #f1a096;
+    }
+
+.photo-image {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #d8d5cb;
+    padding: 0;
+    /* 이미지 캡처 안정화 */
+    isolation: isolate;
+}
+
+    .photo-image img {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center center;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        pointer-events: none;
+        filter: saturate(.88) contrast(1.03);
+        /* 모바일 이미지 렌더링 */
+        -webkit-user-drag: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+.photo-card .card-number {
+    position: absolute;
+    bottom: 3px;
+    left: 7px;
+    font: clamp(5px, .7vw, 8px) 'DM Serif Display', serif;
+    color: #5e554a;
+}
+
+.photo-card.empty {
+    background: #eee9dcbb;
+    border: 1px dashed #fff9;
+    box-shadow: 1px 3px 9px #07182722;
+    pointer-events: none;
+}
+
+    .photo-card.empty:after {
+        content: '✳';
+        display: grid;
+        place-items: center;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        color: #a89d8b;
+        font-size: clamp(13px, 2vw, 22px);
+    }
+
+/* =========================
+   하단 제목 및 문구
+========================= */
+
+.poster-caption {
+    position: absolute;
+    bottom: 7.2%;
+    left: 5%;
+    right: 5%;
+    text-align: center;
+    z-index: 4;
+}
+
+.poster-subtitle {
+    font: italic clamp(9px, 1.5vw, 15px) 'DM Serif Display', serif;
+    color: #f1a093;
+    margin: 0 0 4px;
+    letter-spacing: .5px;
+}
+
+.poster-caption h2 {
+    font: clamp(35px, 6.4vw, 70px)/.82 'DM Serif Display', serif;
+    letter-spacing: -1.4px;
+    color: #f18c7e;
+    margin: 0;
+    text-shadow: 1px 2px #7c2e36;
+}
+
+.poster-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 15px 5% 0;
+    font: clamp(7px, 1vw, 10px) 'Jua', sans-serif;
+    letter-spacing: 1px;
+    color: #f0e7d4;
+}
+
+    .poster-bottom b {
+        color: #f18c7e;
+    }
+
+.poster-footnote {
+    position: absolute;
+    bottom: 2.7%;
+    width: 100%;
+    text-align: center;
+    font: clamp(5px, .7vw, 8px) 'Jua', sans-serif;
+    letter-spacing: 2px;
+    color: #d4d1c4aa;
+}
+
+/* =========================
+   저장 버튼
+========================= */
+
+.save-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 58px;
+    margin-top: 40px;
+    padding: 0 22px;
+    border: 0;
+    background: #f18c7e;
+    color: #172a37;
+    font: 14px 'Jua', sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: .2s;
+}
+
+    .save-button:hover {
+        background: #ffc0ae;
+    }
+
+    .save-button:disabled {
+        opacity: .7;
+        cursor: wait;
+    }
+
+    .save-button span {
+        font-size: 20px;
+        margin-left: 12px;
+        flex-shrink: 0;
+    }
+
+/* =========================
+   저장 미리보기 이미지
+========================= */
+
+.save-preview {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    object-fit: contain;
+    /* iOS Safari 기본 이미지 조작 허용 */
+    user-select: auto;
+    -webkit-user-select: auto;
+}
+
+/* =========================
+   푸터
+========================= */
+
+footer {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding: 55px 0 30px;
+    color: #607783;
+    font: 9px 'Jua', sans-serif;
+    letter-spacing: 2px;
+}
+
+    footer span {
+        color: #e98d82;
+    }
+
+/* =========================
+   태블릿
+========================= */
+
+@media (max-width: 900px) {
+
+    .app-shell {
+        padding: 0 24px;
+    }
+
+    .workspace {
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .editor-panel {
+        padding: 18px;
+    }
+
+    .poster-caption h2 {
+        font-size: clamp(31px, 5vw, 58px);
+    }
+
+    .tree-stage {
+        left: 3%;
+        right: 3%;
+    }
+}
+
+/* =========================
+   모바일
+========================= */
+
+@media (max-width: 650px) {
+
+    .app-shell {
+        padding: 0 16px;
+    }
+
+    .topbar {
+        height: 58px;
+    }
+
+    .top-note {
+        font-size: 8px;
+    }
+
+    .intro {
+        padding: 38px 0 28px;
+    }
+
+        .intro h1 {
+            font-size: 49px;
+        }
+
+    .intro-copy {
+        font-size: 12px;
+    }
+
+    .mobile-only {
+        display: block;
+    }
+
+    .workspace {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+    }
+
+    .preview-area {
+        order: 1;
+        width: 100%;
+    }
+
+    .editor-panel {
+        order: 2;
+        width: 100%;
+        padding: 20px;
+    }
+
+    .poster {
+        width: 100%;
+    }
+
+    .preview-label {
+        font-size: 8px;
+    }
+
+    .poster-caption {
+        bottom: 7.5%;
+    }
+
+        .poster-caption h2 {
+            font-size: clamp(35px, 9vw, 57px);
+        }
+
+    .poster-bottom {
+        margin-top: 12px;
+    }
+
+    .tree-stage {
+        top: 12%;
+        left: 3%;
+        right: 3%;
+        bottom: 22%;
+    }
+
+    .photo-card {
+        padding: clamp(3px, 1vw, 5px) clamp(3px, 1vw, 5px) clamp(10px, 2vw, 14px);
+    }
+
+        /* 모바일 폴라로이드 하단 문구 */
+
+        .photo-card .card-number {
+            left: 3px;
+            bottom: 2px;
+            font-size: clamp(3px, 1.05vw, 5px);
+            letter-spacing: -0.2px;
+        }
+
+    /* 모바일 저장 버튼 */
+
+    .editor-panel .save-button {
+        width: 100%;
+        min-height: 58px;
+        margin-top: 40px;
+        padding: 0 22px;
+        font-size: 14px;
+    }
+
+    footer {
+        padding-top: 35px;
+    }
+}
+
+/* =========================
+   iOS Safari 보완
+========================= */
+
+@supports (-webkit-touch-callout: none) {
+
+    .poster {
+        -webkit-transform: translateZ(0);
+    }
+
+    .photo-image img {
+        -webkit-transform: translateZ(0);
+    }
+}

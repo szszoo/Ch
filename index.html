@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#102b4b" />
+    <meta name="description" content="올해의 순간들을 모아 나만의 크리스마스 포토 트리를 만들어보세요." />
+
+    <title>Our Christmas Archive</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Gowun+Batang:wght@400;700&family=Jua&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css" />
+
+    <style>
+        .save-modal[hidden] {
+            display: none !important;
+        }
+
+        .save-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(7, 18, 32, .78);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .save-modal-panel {
+            position: relative;
+            width: min(100%, 480px);
+            max-height: calc(100dvh - 40px);
+            overflow-y: auto;
+            padding: 22px;
+            border-radius: 18px;
+            background: #f8fafc;
+            color: #24313b;
+            text-align: center;
+            box-shadow: 0 18px 60px rgba(0,0,0,.28);
+        }
+
+        .save-modal-title {
+            margin: 0 36px 8px;
+            font-family: "Gowun Batang", serif;
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .save-modal-help {
+            margin: 0 0 16px;
+            color: #687887;
+            font-size: 13px;
+            line-height: 1.6;
+            word-break: keep-all;
+        }
+
+        .save-preview-wrap {
+            width: min(100%, 300px);
+            margin: 0 auto 18px;
+            overflow: hidden;
+            border-radius: 8px;
+            background: #e8edf2;
+            line-height: 0;
+        }
+
+        .save-preview {
+            display: block;
+            width: 100%;
+            height: auto;
+            -webkit-touch-callout: inherit;
+            user-select: auto;
+            -webkit-user-select: auto;
+        }
+
+        .ios-poster-preview[hidden] {
+            display: none !important;
+        }
+
+        .ios-poster-preview {
+            width: 100%;
+            line-height: normal;
+        }
+
+        .ios-poster-preview .poster {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            box-shadow: none;
+            -webkit-transform: none;
+        }
+
+        .save-modal.ios-capture-mode .save-preview {
+            display: none;
+        }
+
+        .save-modal.ios-capture-mode .save-modal-actions {
+            grid-template-columns: 1fr;
+        }
+
+        .save-modal-actions {
+            display: grid;
+            gap: 9px;
+        }
+
+        .save-modal-action {
+            width: 100%;
+            min-height: 48px;
+            border: 0;
+            border-radius: 9px;
+            background: #102b4b;
+            color: #fff;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+            .save-modal-action.secondary {
+                background: #e7edf3;
+                color: #26394b;
+            }
+
+        .save-modal-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 34px;
+            height: 34px;
+            border: 0;
+            border-radius: 50%;
+            background: #e9eef3;
+            color: #26394b;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        body.save-modal-open {
+            overflow: hidden;
+        }
+
+        @media (max-width: 480px) {
+            .save-modal {
+                padding: 12px;
+            }
+
+            .save-modal-panel {
+                padding: 20px 16px;
+                max-height: calc(100dvh - 24px);
+            }
+
+            .save-preview-wrap {
+                width: min(100%, 260px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app-shell">
+
+        <header class="topbar">
+            <a class="brand" href="#top">✳︎ OUR LITTLE ARCHIVE</a>
+            <span class="top-note">A YEAR FULL OF MOMENTS</span>
+        </header>
+
+
+        <section class="intro" id="top">
+            <p class="eyebrow">A COLLECTION OF US · 2026</p>
+
+            <h1>
+                Make your own<br>
+                <em>Christmas Tree.</em>
+            </h1>
+
+            <p class="intro-copy">
+                올해의 반짝였던 순간들을 모아<br class="mobile-only">
+                하나의 트리로 만들어보세요.
+            </p>
+        </section>
+
+
+        <section class="workspace" aria-label="크리스마스 포토 트리 편집기">
+
+            <aside class="editor-panel">
+
+                <div class="panel-heading">
+                    <span>01 / YOUR MEMORIES</span>
+                </div>
+
+                <h2>사진을 모아주세요.</h2>
+
+                <p class="panel-desc">
+                    올해의 추억을 최대 15장까지 담아보세요.<br>
+                    <strong>
+                        사진은 크리스마스 트리 모양으로 자동 배치되며 드래그로
+                        위치를 바꿀 수 있어요.
+                    </strong>
+                </p>
+
+                <label class="upload-button" for="photoInput">
+                    <span>＋</span> 사진 추가하기
+                </label>
+
+                <input id="photoInput"
+                       type="file"
+                       accept="image/*"
+                       multiple
+                       hidden />
+
+                <div class="photo-count">
+                    <strong id="photoCount">0</strong> / 15 PHOTOS
+                </div>
+
+                <div id="thumbList" class="thumb-list">
+                    <p class="empty-thumb">아직 추가된 사진이 없어요.</p>
+                </div>
+
+
+                <div class="panel-divider"></div>
+
+
+                <div class="panel-heading">
+                    <span>02 / POSTER TEXT</span>
+                </div>
+
+                <label class="field-label" for="titleInput">
+                    메인 타이틀
+                </label>
+
+                <input class="text-input"
+                       id="titleInput"
+                       maxlength="28"
+                       value="Christmas Memories" />
+
+
+                <label class="field-label" for="subInput">
+                    서브 문구
+                </label>
+
+                <input class="text-input"
+                       id="subInput"
+                       maxlength="42"
+                       value="little moments, big memories" />
+
+
+                <label class="field-label" for="dateInput">
+                    날짜
+                </label>
+
+                <input class="text-input"
+                       id="dateInput"
+                       maxlength="18"
+                       value="DECEMBER · 2026" />
+
+
+                <div class="panel-divider"></div>
+
+
+                <div class="panel-heading">
+                    <span>03 / COLOR MOOD</span>
+                </div>
+
+                <div class="theme-picker"
+                     role="group"
+                     aria-label="배경 색상 선택">
+                    <button class="theme-dot active"
+                            data-theme="blue"
+                            aria-label="네이비"
+                            title="Midnight Blue"></button>
+
+                    <button class="theme-dot red"
+                            data-theme="red"
+                            aria-label="레드"
+                            title="Vintage Red"></button>
+
+                    <button class="theme-dot green"
+                            data-theme="green"
+                            aria-label="그린"
+                            title="Pine Green"></button>
+                </div>
+
+
+                <button class="save-button" id="saveButton">
+                    포스터 이미지 저장 <span>↓</span>
+                </button>
+
+            </aside>
+
+
+
+            <div class="preview-area">
+
+                <div class="preview-label">
+                    <span>YOUR CHRISTMAS POSTER</span>
+                    <span>✦︎ DRAG PHOTOS TO MOVE</span>
+                </div>
+
+
+                <article class="poster theme-blue" id="poster">
+
+                    <div class="paper-grain"></div>
+
+                    <div class="poster-topline">
+                        <span>THE YEAR IN PICTURES</span>
+                        <span>NO. 2026 — 12</span>
+                    </div>
+
+                    <div class="top-star">★︎</div>
+
+                    <div class="sparkle s1">✳︎</div>
+                    <div class="sparkle s2">✦︎</div>
+                    <div class="sparkle s3">✧︎</div>
+                    <div class="sparkle s4">✦︎</div>
+                    <div class="sparkle s5">✳︎</div>
+                    <div class="sparkle s6">✧︎</div>
+
+
+                    <div class="tree-stage"
+                         id="treeStage"
+                         aria-label="사진 트리"></div>
+
+
+                    <div class="poster-caption">
+
+                        <p class="poster-subtitle" id="posterSub">
+                            little moments, big memories
+                        </p>
+
+                        <h2 id="posterTitle">
+                            Christmas<br>Memories
+                        </h2>
+
+                        <div class="poster-bottom">
+                            <span>
+                                ✳︎
+                                <span id="posterDate">DECEMBER · 2026</span>
+                            </span>
+
+                            <span>Little Archive</span>
+                        </div>
+
+                    </div>
+
+
+                    <div class="poster-footnote">@hee_archive_</div>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <footer>
+            MADE FOR THE MEMORIES THAT MATTER.
+            <span>✳︎</span>
+        </footer>
+
+    </main>
+
+
+
+    <!-- ========================================
+         저장 결과 미리보기 팝업
+    ======================================== -->
+
+    <div class="save-modal" id="saveModal" hidden>
+
+        <section class="save-modal-panel"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="saveModalTitle">
+
+            <button class="save-modal-close"
+                    id="closeSaveModal"
+                    type="button"
+                    aria-label="닫기">
+                ×
+            </button>
+
+
+            <h2 class="save-modal-title" id="saveModalTitle">
+                Your Christmas Memories
+            </h2>
+
+
+            <p class="save-modal-help" id="saveHelp">
+                완성된 포스터를 확인한 뒤 저장해주세요.
+            </p>
+
+
+            <div class="save-preview-wrap">
+                <img class="save-preview"
+                     id="savePreview"
+                     alt="완성된 크리스마스 포스터 미리보기">
+
+                <div id="iosPosterPreview" class="ios-poster-preview" hidden></div>
+            </div>
+
+
+            <div class="save-modal-actions">
+
+                <button class="save-modal-action"
+                        id="downloadImageButton"
+                        type="button">
+                    PNG 이미지 다운로드
+                </button>
+
+
+                <button class="save-modal-action"
+                        id="shareImageButton"
+                        type="button"
+                        hidden>
+                    공유하고 사진 앱에 저장
+                </button>
+
+
+                <button class="save-modal-action secondary"
+                        id="closeSaveModalBottom"
+                        type="button">
+                    닫기
+                </button>
+
+            </div>
+
+        </section>
+
+    </div>
+
+
+
+    <!-- ========================================
+         Scripts
+    ======================================== -->
+
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+    <script src="script.js"></script>
+
+    <script>
+        document
+        .getElementById('closeSaveModalBottom')
+        .addEventListener('click', () => {
+        document.getElementById('closeSaveModal').click();
+        });
+    </script>
+
+</body>
+</html>
