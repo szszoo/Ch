@@ -449,6 +449,106 @@ function createCroppedPhotoData(img, targetRatio = 1) {
   return cropCanvas.toDataURL('image/png');
 }
 
+
+// ========================================
+// iOS 전용 PNG 렌더러
+// html2canvas의 DOM 캡처를 거치지 않고, 업로드된 data URL 사진으로
+// 독립 SVG를 구성한 뒤 PNG로 변환합니다.
+// ========================================
+function xmlEscape(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
+  }[ch]));
+}
+
+async function renderIOSPosterPNG() {
+  const W = 1472;
+  const H = Math.round(W * 981 / 736);
+  const scale = W / poster.offsetWidth;
+  const theme = {
+    blue: ['#254b70', '#153657', '#102a49'],
+    red: ['#c63c34', '#a82d2b', '#872422'],
+    green: ['#376452', '#244c42', '#193a36']
+  }[activeTheme] || ['#254b70', '#153657', '#102a49'];
+  const parts = [];
+  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
+  parts.push(`<defs>
+    <radialGradient id="bg" cx="50%" cy="45%" rx="72%" ry="70%"><stop offset="0" stop-color="${theme[0]}"/><stop offset=".58" stop-color="${theme[1]}"/><stop offset="1" stop-color="${theme[2]}"/></radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="7"/><feOffset dx="4" dy="9"/><feComponentTransfer><feFuncA type="linear" slope=".38"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="photoTone"><feColorMatrix type="saturate" values=".88"/><feComponentTransfer><feFuncR type="linear" slope="1.03"/><feFuncG type="linear" slope="1.03"/><feFuncB type="linear" slope="1.03"/></feComponentTransfer></filter>
+  </defs>`);
+  parts.push(`<rect width="${W}" height="${H}" fill="url(#bg)"/>`);
+  // subtle paper grain
+  parts.push(`<rect width="${W}" height="${H}" opacity=".035" filter="url(#grain)"/>`);
+  parts.push(`<g fill="#d2c8b2" opacity=".72" font-family="Arial,sans-serif" font-size="18" letter-spacing="3"><text x="${W*.05}" y="${H*.034+20}">THE YEAR IN PICTURES</text><text x="${W*.95}" y="${H*.034+20}" text-anchor="end">NO. 2026 — 12</text></g>`);
+  parts.push(`<text x="${W/2}" y="${H*.115}" text-anchor="middle" font-family="Georgia,serif" font-size="92" fill="#f5d76d">★</text>`);
+  const sparkles = [[.13,.17,'✳',40,'#f6d45e'],[.87,.22,'✦',30,'#f08a9d'],[.08,.39,'✧',30,'#f08a9d'],[.91,.48,'✦',44,'#f6d45e'],[.16,.65,'✳',26,'#f08a9d'],[.83,.70,'✧',32,'#f08a9d']];
+  sparkles.forEach(([x,y,t,size,color]) => parts.push(`<text x="${W*x}" y="${H*y}" text-anchor="middle" font-family="Georgia,serif" font-size="${size*scale}" fill="${color}">${t}</text>`));
+
+  const stageRect = treeStage.getBoundingClientRect();
+  const posterRect = poster.getBoundingClientRect();
+  const stageX = (stageRect.left - posterRect.left) * scale;
+  const stageY = (stageRect.top - posterRect.top) * scale;
+  [...treeStage.querySelectorAll('.photo-card')].forEach((card, i) => {
+    if (!photos[i]) return;
+    const cardStyle = getComputedStyle(card);
+    const x = stageX + card.offsetLeft * scale;
+    const y = stageY + card.offsetTop * scale;
+    const cw = card.offsetWidth * scale;
+    const ch = card.offsetHeight * scale;
+    const angle = parseFloat(cardStyle.getPropertyValue('--r')) || rotations[i] || 0;
+    const frame = card.querySelector('.photo-image');
+    if (!frame) return;
+    const fx = frame.offsetLeft * scale;
+    const fy = frame.offsetTop * scale;
+    const fw = frame.offsetWidth * scale;
+    const fh = frame.offsetHeight * scale;
+    const id = `photoClip${i}`;
+    parts.push(`<defs><clipPath id="${id}"><rect x="${fx}" y="${fy}" width="${fw}" height="${fh}"/></clipPath></defs>`);
+    parts.push(`<g transform="translate(${x+cw/2} ${y+ch/2}) rotate(${angle}) translate(${-cw/2} ${-ch/2})" filter="url(#shadow)">`);
+    parts.push(`<rect x="0" y="0" width="${cw}" height="${ch}" fill="#f4efe3" stroke="#fff" stroke-width="2"/>`);
+    parts.push(`<g clip-path="url(#${id})"><image x="${fx}" y="${fy}" width="${fw}" height="${fh}" xlink:href="${photos[i].src}" preserveAspectRatio="xMidYMid slice" filter="url(#photoTone)"/></g>`);
+    parts.push(`<text x="${7*scale}" y="${ch-4*scale}" font-family="Georgia,serif" font-size="${Math.max(10,8*scale)}" fill="#5e554a">MEMORY · ${String(i+1).padStart(2,'0')}</text>`);
+    parts.push('</g>');
+  });
+
+  const subtitle = document.getElementById('posterSub').textContent;
+  const titleEl = document.getElementById('posterTitle');
+  const titleLines = titleEl.innerText.split(/\n+/).filter(Boolean);
+  const titleSize = 128;
+  const titleY = H*.855;
+  parts.push(`<text x="${W/2}" y="${H*.785}" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="30" letter-spacing="1" fill="#f1a093">${xmlEscape(subtitle)}</text>`);
+  titleLines.forEach((line, index) => parts.push(`<text x="${W/2}" y="${titleY + index*titleSize*.82}" text-anchor="middle" font-family="Georgia,serif" font-size="${titleSize}" letter-spacing="-3" fill="#f18c7e" stroke="#7c2e36" stroke-width="1" paint-order="stroke" >${xmlEscape(line)}</text>`));
+  parts.push(`<g fill="#f0e7d4" font-family="Arial,sans-serif" font-size="20" letter-spacing="2"><text x="${W*.1}" y="${H*.93}">✳ ${xmlEscape(document.getElementById('posterDate').textContent)}</text><text x="${W*.9}" y="${H*.93}" text-anchor="end">Little Archive</text></g>`);
+  parts.push(`<text x="${W/2}" y="${H*.978}" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" letter-spacing="4" fill="#d4d1c4" opacity=".7">@hee_archive_</text>`);
+  parts.push('</svg>');
+
+  const svgBlob = new Blob([parts.join('')], { type: 'image/svg+xml;charset=utf-8' });
+  const svgUrl = URL.createObjectURL(svgBlob);
+  try {
+    const image = new Image();
+    image.src = svgUrl;
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error('아이폰용 포스터 이미지를 불러오지 못했어요.'));
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('PNG 렌더링용 캔버스를 만들지 못했어요.');
+    ctx.drawImage(image, 0, 0, W, H);
+    const dataUrl = canvas.toDataURL('image/png');
+    if (!dataUrl || dataUrl === 'data:,') throw new Error('PNG 이미지 생성에 실패했어요.');
+    const binary = atob(dataUrl.split(',')[1]);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type: 'image/png' });
+  } finally {
+    URL.revokeObjectURL(svgUrl);
+  }
+}
+
 // ========================================
 // 포스터 이미지 생성 및 저장
 // ========================================
@@ -607,8 +707,12 @@ saveButton.addEventListener('click', async () => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
 
-    // iOS도 실제 이미지 파일을 생성하도록 html2canvas 렌더링을 진행합니다.
-    // iOS Safari에서는 toBlob() 대신 toDataURL() 경로를 사용합니다.
+    // 아이폰은 DOM 캡처(html2canvas)를 사용하지 않고 별도 렌더러로 PNG를 생성합니다.
+    if (isIOSDevice()) {
+      const iosBlob = await renderIOSPosterPNG();
+      openSaveModal(iosBlob);
+      return;
+    }
 
     if (!window.html2canvas) {
       throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
@@ -690,48 +794,16 @@ saveButton.addEventListener('click', async () => {
     // Canvas → PNG Blob 변환
     // ========================================
 
-    let blob;
-
-    try {
-      if (isIOSDevice()) {
-        // iOS Safari에서 canvas.toBlob() 호출 시 발생할 수 있는
-        // SecurityError를 피하기 위해 PNG data URL로 먼저 인코딩합니다.
-        const dataUrl = canvas.toDataURL('image/png');
-
-        if (!dataUrl || dataUrl === 'data:,') {
-          throw new Error('PNG 이미지 데이터가 비어 있어요.');
-        }
-
-        const base64 = dataUrl.split(',')[1];
-        const binary = atob(base64);
-        const bytes = new Uint8Array(binary.length);
-
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-
-        blob = new Blob([bytes], { type: 'image/png' });
-      } else {
-        // PC 및 Android는 기존 toBlob 저장 방식을 그대로 유지합니다.
-        blob = await new Promise((resolve, reject) => {
-          try {
-            canvas.toBlob(result => {
-              if (!result) {
-                reject(new Error('PNG 변환에 실패했어요.'));
-                return;
-              }
-
-              resolve(result);
-            }, 'image/png');
-          } catch (error) {
-            reject(error);
-          }
-        });
+    let blob = await new Promise((resolve, reject) => {
+      try {
+        canvas.toBlob(result => {
+          if (!result) return reject(new Error('PNG 변환에 실패했어요.'));
+          resolve(result);
+        }, 'image/png');
+      } catch (error) {
+        reject(error);
       }
-    } catch (error) {
-      console.error('캔버스 PNG 변환 실패:', error);
-      throw new Error(`이미지 변환 오류: ${error.message}`);
-    }
+    });
 
     if (!blob) {
       throw new Error('이미지 변환에 실패했어요. 다시 시도해주세요.');
