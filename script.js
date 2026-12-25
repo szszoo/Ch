@@ -792,7 +792,7 @@ function openSaveModal(blob) {
     downloadImageButton.hidden = true;
 
     saveHelp.textContent =
-      '이미지를 길게 눌러 저장할 수 있어요.';
+      '아래 공유 버튼을 눌러 ‘이미지 저장’을 선택해주세요. 공유가 지원되지 않으면 이미지를 길게 눌러 저장할 수 있어요.';
   } else {
     shareImageButton.hidden = true;
     downloadImageButton.hidden = false;
