@@ -557,6 +557,34 @@ async function renderIOSPosterPNG() {
   const stageX = (stageRect.left - posterRect.left) * scale;
   const stageY = (stageRect.top - posterRect.top) * scale;
 
+  // 포스터 상단 정보
+  ctx.save();
+  ctx.fillStyle = 'rgba(210,200,178,.67)';
+  ctx.font = `${Math.max(12, 9 * scale)}px 'Jua', sans-serif`;
+  ctx.textBaseline = 'top';
+  ctx.fillText('THE YEAR IN PICTURES', W * .05, H * .034);
+  ctx.textAlign = 'right';
+  ctx.fillText('NO. 2026 — 12', W * .95, H * .034);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f5d76d';
+  ctx.shadowColor = 'rgba(245,215,109,.48)';
+  ctx.shadowBlur = 18 * scale;
+  drawIOSStar(ctx, W / 2, H * .078, 27 * scale, 12 * scale, 5);
+  ctx.shadowBlur = 0;
+
+  const sparkles = [
+    [.13, .17, 'eight', 10, '#f6d45e'], [.87, .22, 'four', 8, '#f08a9d'],
+    [.08, .39, 'outline', 8, '#f08a9d'], [.91, .48, 'four', 11, '#f6d45e'],
+    [.16, .65, 'eight', 7, '#f08a9d'], [.83, .70, 'outline', 8, '#f08a9d']
+  ];
+  sparkles.forEach(([x, y, type, size, color]) => {
+    ctx.shadowColor = color + '88';
+    ctx.shadowBlur = 8 * scale;
+    drawIOSSparkle(ctx, W * x, H * y, size * scale, color, type);
+    ctx.shadowBlur = 0;
+  });
+  ctx.restore();
+
   // 사진 프레임과 사진: 모든 이미지가 사용자가 업로드한 data URL인지 확인
   const cards = [...treeStage.querySelectorAll('.photo-card')];
   for (const card of cards) {
@@ -629,100 +657,36 @@ async function renderIOSPosterPNG() {
     ctx.restore();
   }
 
-  // 장식은 사진을 모두 그린 다음 렌더링해 항상 사진 앞에 표시합니다.
-  ctx.save();
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = 'rgba(210,200,178,.67)';
-  ctx.font = `${Math.max(12, 9 * scale)}px 'Jua', sans-serif`;
-  ctx.textAlign = 'left';
-  ctx.fillText('THE YEAR IN PICTURES', W * .05, H * .034);
-  ctx.textAlign = 'right';
-  ctx.fillText('NO. 2026 — 12', W * .95, H * .034);
-
-  // DOM의 실제 위치를 기준으로 상단 별을 그립니다.
-  const topStarEl = poster.querySelector('.top-star');
-  if (topStarEl) {
-    const r = topStarEl.getBoundingClientRect();
-    const x = (r.left - posterRect.left + r.width / 2) * scale;
-    const y = (r.top - posterRect.top + r.height / 2) * scale;
-    ctx.fillStyle = '#f5d76d';
-    ctx.shadowColor = 'rgba(245,215,109,.48)';
-    ctx.shadowBlur = 12 * scale;
-    drawIOSStar(ctx, x, y, r.width * scale * .48, r.width * scale * .21, 5);
-    ctx.shadowBlur = 0;
-  }
-
-  // CSS 별 장식을 글꼴 문자 대신 벡터 도형으로 렌더링합니다.
-  const sparkleElements = [...poster.querySelectorAll('.sparkle')];
-  sparkleElements.forEach((el, index) => {
-    const r = el.getBoundingClientRect();
-    const st = getComputedStyle(el);
-    const x = (r.left - posterRect.left + r.width / 2) * scale;
-    const y = (r.top - posterRect.top + r.height / 2) * scale;
-    const color = st.backgroundColor && st.backgroundColor !== 'rgba(0, 0, 0, 0)'
-      ? st.backgroundColor : (st.color || '#f08a9d');
-    const cls = el.className || '';
-    const type = /s1|s5/.test(cls) ? 'eight' : (/s3|s6/.test(cls) ? 'outline' : 'four');
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 5 * scale;
-    drawIOSSparkle(ctx, x, y, Math.max(4, r.width * scale * .48), color, type);
-    ctx.shadowBlur = 0;
-  });
-
-  // 제목과 서브 문구는 화면에 적용된 CSS 폰트 크기와 위치를 그대로 반영합니다.
-  const subtitleEl = document.getElementById('posterSub');
+  // 하단 문구
+  const subtitle = document.getElementById('posterSub').textContent || '';
   const titleEl = document.getElementById('posterTitle');
-  const subtitleStyle = getComputedStyle(subtitleEl);
-  const titleStyle = getComputedStyle(titleEl);
-  const subtitleRect = subtitleEl.getBoundingClientRect();
-  const titleRect = titleEl.getBoundingClientRect();
   const titleLines = (titleEl.innerText || titleEl.textContent || '').split(/\n+/).filter(Boolean);
-
+  ctx.save();
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = subtitleStyle.color || '#f1a093';
-  const subtitleSize = parseFloat(subtitleStyle.fontSize) * scale;
-  ctx.font = `${subtitleStyle.fontStyle === 'italic' ? 'italic ' : ''}${subtitleSize}px 'DM Serif Display', serif`;
-  const subtitleX = (subtitleRect.left - posterRect.left + subtitleRect.width / 2) * scale;
-  const subtitleY = (subtitleRect.bottom - posterRect.top - 2) * scale;
-  ctx.fillText(subtitleEl.textContent || '', subtitleX, subtitleY);
-
-  ctx.fillStyle = titleStyle.color || '#f18c7e';
+  ctx.fillStyle = '#f1a093';
+  ctx.font = `italic ${Math.max(18, 15 * scale)}px 'DM Serif Display', serif`;
+  ctx.fillText(subtitle, W / 2, H * .785);
+  ctx.fillStyle = '#f18c7e';
   ctx.strokeStyle = '#7c2e36';
-  ctx.lineWidth = Math.max(1, 1.2 * scale);
-  const titleSize = parseFloat(titleStyle.fontSize) * scale;
-  const titleLineHeight = parseFloat(titleStyle.lineHeight) || parseFloat(titleStyle.fontSize) * .82;
-  ctx.font = `${titleSize}px 'DM Serif Display', serif`;
-  const titleX = (titleRect.left - posterRect.left + titleRect.width / 2) * scale;
-  const titleTop = (titleRect.top - posterRect.top) * scale;
+  ctx.lineWidth = 1.5 * scale;
+  const titleFont = Math.max(44, 70 * scale);
+  ctx.font = `${titleFont}px 'DM Serif Display', serif`;
   titleLines.forEach((line, i) => {
-    const baseline = titleTop + (i + .78) * titleLineHeight * scale;
-    ctx.strokeText(line, titleX, baseline);
-    ctx.fillText(line, titleX, baseline);
+    const y = H * .855 + i * titleFont * .82;
+    ctx.strokeText(line, W / 2, y);
+    ctx.fillText(line, W / 2, y);
   });
-
-  // 하단 정보도 실제 DOM 위치를 따라갑니다.
-  const bottomEl = poster.querySelector('.poster-bottom');
-  if (bottomEl) {
-    const bottomRect = bottomEl.getBoundingClientRect();
-    const dateEl = poster.querySelector('#posterDate');
-    const archiveEl = bottomEl.lastElementChild;
-    const bottomStyle = getComputedStyle(bottomEl);
-    const bottomSize = parseFloat(bottomStyle.fontSize) * scale;
-    ctx.fillStyle = '#f0e7d4';
-    ctx.font = `${bottomSize}px 'Jua', sans-serif`;
-    ctx.textBaseline = 'alphabetic';
-    if (dateEl) {
-      const dr = dateEl.getBoundingClientRect();
-      ctx.textAlign = 'left';
-      ctx.fillText(dateEl.textContent || '', (dr.left - posterRect.left) * scale, (dr.bottom - posterRect.top - 1) * scale);
-    }
-    if (archiveEl) {
-      const ar = archiveEl.getBoundingClientRect();
-      ctx.textAlign = 'right';
-      ctx.fillText(archiveEl.textContent || 'Little Archive', (ar.right - posterRect.left) * scale, (ar.bottom - posterRect.top - 1) * scale);
-    }
-  }
+  ctx.fillStyle = '#f0e7d4';
+  ctx.font = `${Math.max(12, 10 * scale)}px 'Jua', sans-serif`;
+  ctx.textAlign = 'left';
+  drawIOSSparkle(ctx, W * .1 - 13 * scale, H * .93 - 4 * scale, 4 * scale, '#f0e7d4', 'eight');
+  ctx.fillText(document.getElementById('posterDate').textContent, W * .1, H * .93);
+  ctx.textAlign = 'right';
+  ctx.fillText('Little Archive', W * .9, H * .93);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(212,209,196,.7)';
+  ctx.font = `${Math.max(10, 8 * scale)}px 'Jua', sans-serif`;
+  ctx.fillText('@hee_archive_', W / 2, H * .978);
   ctx.restore();
 
   // Safari에서 toBlob이 아닌 data URL 방식으로 PNG를 추출
@@ -901,15 +865,13 @@ saveButton.addEventListener('click', async () => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
 
-    // iOS Safari에서는 html2canvas/toBlob 과정에서 SecurityError가 발생할 수 있어
-    // 업로드된 로컬 사진을 이용하는 iOS 전용 안전 렌더러를 사용합니다.
+    // 아이폰은 DOM 캡처(html2canvas)를 사용하지 않고 별도 렌더러로 PNG를 생성합니다.
     if (isIOSDevice()) {
       const iosBlob = await renderIOSPosterPNG();
       openSaveModal(iosBlob);
       return;
     }
 
-    // PC와 Android는 기존 html2canvas 저장 방식을 그대로 유지합니다.
     if (!window.html2canvas) {
       throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
     }
@@ -983,30 +945,6 @@ saveButton.addEventListener('click', async () => {
         // 드래그 중인 클래스 제거
         clonedDoc.querySelectorAll('.photo-card.dragging')
           .forEach(card => card.classList.remove('dragging'));
-
-        // 캡처 복제본에서 트리와 장식의 레이어 순서를 명시적으로 고정
-        const clonedStage = clonedDoc.getElementById('treeStage');
-        if (clonedStage) {
-          clonedStage.style.position = 'absolute';
-          clonedStage.style.zIndex = '2';
-        }
-
-        clonedDoc.querySelectorAll('.photo-card').forEach(card => {
-          card.style.zIndex = '2';
-        });
-
-        const clonedTopStar = clonedDoc.querySelector('.top-star');
-        if (clonedTopStar) {
-          clonedTopStar.style.zIndex = '20';
-          clonedTopStar.style.position = 'absolute';
-        }
-
-        clonedDoc.querySelectorAll('.sparkle').forEach(star => {
-          star.style.zIndex = '5';
-        });
-
-        const clonedCaption = clonedDoc.querySelector('.poster-caption');
-        if (clonedCaption) clonedCaption.style.zIndex = '30';
       }
     });
 
@@ -1070,6 +1008,7 @@ shareImageButton.addEventListener('click', async () => {
       await navigator.share({
         files: [imageFile],
         title: 'Our Christmas Archive',
+        text: 'My Christmas Memories'
       });
 
     } else {
