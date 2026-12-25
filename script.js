@@ -1,4 +1,3 @@
-
 const MAX_PHOTOS = 15;
 
 const photoInput = document.getElementById('photoInput');
@@ -453,127 +452,156 @@ function createCroppedPhotoData(img, targetRatio = 1) {
 
 // ========================================
 // iOS 전용 PNG 렌더러
-// 기존 함수는 남겨두지만 저장 과정에서는 사용하지 않습니다.
+// html2canvas의 DOM 캡처를 거치지 않고, 업로드된 data URL 사진으로
+// 독립 SVG를 구성한 뒤 PNG로 변환합니다.
 // ========================================
-
 function xmlEscape(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&apos;'
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
   }[ch]));
 }
 
+function drawIOSStar(ctx, x, y, outerRadius, innerRadius, points = 5, rotation = -Math.PI / 2) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const radius = i % 2 === 0 ? outerRadius : innerRadius;
+    const angle = rotation + (Math.PI * i) / points;
+    const px = x + Math.cos(angle) * radius;
+    const py = y + Math.sin(angle) * radius;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawIOSSparkle(ctx, x, y, size, color, type = 'four') {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineJoin = 'round';
+
+  if (type === 'eight') {
+    // ✳︎ 느낌의 8갈래 반짝임을 폰트 글리프 대신 벡터로 표현
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const angle = -Math.PI / 2 + (Math.PI * i) / 8;
+      const radius = i % 2 === 0 ? size : size * 0.19;
+      const px = Math.cos(angle) * radius;
+      const py = Math.sin(angle) * radius;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.12, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff1c7';
+    ctx.fill();
+  } else {
+    // ✦ / ✧ 느낌의 네 갈래 별
+    ctx.beginPath();
+    ctx.moveTo(0, -size);
+    ctx.quadraticCurveTo(size * 0.12, -size * 0.12, size, 0);
+    ctx.quadraticCurveTo(size * 0.12, size * 0.12, 0, size);
+    ctx.quadraticCurveTo(-size * 0.12, size * 0.12, -size, 0);
+    ctx.quadraticCurveTo(-size * 0.12, -size * 0.12, 0, -size);
+    ctx.closePath();
+    if (type === 'outline') {
+      ctx.lineWidth = Math.max(1, size * 0.12);
+      ctx.stroke();
+    } else {
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 async function renderIOSPosterPNG() {
-  // FileReader로 읽어 둔 사진 data URL을 직접 사용합니다.
+  // iOS 캔버스에서 사용할 웹폰트가 실제로 준비된 뒤 텍스트를 그립니다.
+  if (document.fonts) {
+    await Promise.all([
+      document.fonts.load('normal 24px \"DM Serif Display\"'),
+      document.fonts.load('normal 18px \"Jua\"')
+    ]);
+    await document.fonts.ready;
+  }
+
+  // SVG/외부 리소스를 거치지 않고, FileReader로 읽어 둔 사진 data URL을
+  // 깨끗한 캔버스에 직접 그립니다. 이 경로는 html2canvas와 분리되어 있습니다.
   const W = 1472;
   const H = Math.round(W * 981 / 736);
   const scale = W / poster.getBoundingClientRect().width;
-
   const canvas = document.createElement('canvas');
-
   canvas.width = W;
   canvas.height = H;
-
   const ctx = canvas.getContext('2d', { alpha: true });
-
-  if (!ctx) {
-    throw new Error('PNG 렌더링용 캔버스를 만들지 못했어요.');
-  }
+  if (!ctx) throw new Error('PNG 렌더링용 캔버스를 만들지 못했어요.');
 
   const themes = {
     blue: ['#254b70', '#153657', '#102a49'],
     red: ['#c63c34', '#a82d2b', '#872422'],
     green: ['#376452', '#244c42', '#193a36']
   };
-
   const colors = themes[activeTheme] || themes.blue;
-
-  const bg = ctx.createRadialGradient(
-    W * .5, H * .45, 0,
-    W * .5, H * .45, W * .78
-  );
-
+  const bg = ctx.createRadialGradient(W * .5, H * .45, 0, W * .5, H * .45, W * .78);
   bg.addColorStop(0, colors[0]);
   bg.addColorStop(.62, colors[1]);
   bg.addColorStop(1, colors[2]);
-
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
   const posterRect = poster.getBoundingClientRect();
   const stageRect = treeStage.getBoundingClientRect();
-
   const stageX = (stageRect.left - posterRect.left) * scale;
   const stageY = (stageRect.top - posterRect.top) * scale;
 
   // 포스터 상단 정보
   ctx.save();
-
   ctx.fillStyle = 'rgba(210,200,178,.67)';
-  ctx.font = `${Math.max(12, 9 * scale)}px Arial, sans-serif`;
+  ctx.font = `${Math.max(12, 9 * scale)}px 'Jua', sans-serif`;
   ctx.textBaseline = 'top';
-
   ctx.fillText('THE YEAR IN PICTURES', W * .05, H * .034);
-
   ctx.textAlign = 'right';
   ctx.fillText('NO. 2026 — 12', W * .95, H * .034);
-
   ctx.textAlign = 'center';
   ctx.fillStyle = '#f5d76d';
-  ctx.font = `${Math.max(42, 52 * scale)}px Georgia, serif`;
-  ctx.fillText('★', W / 2, H * .065);
+  ctx.shadowColor = 'rgba(245,215,109,.48)';
+  ctx.shadowBlur = 18 * scale;
+  drawIOSStar(ctx, W / 2, H * .078, 27 * scale, 12 * scale, 5);
+  ctx.shadowBlur = 0;
 
   const sparkles = [
-    [.13, .17, '✳', 20, '#f6d45e'],
-    [.87, .22, '✦', 15, '#f08a9d'],
-    [.08, .39, '✧', 15, '#f08a9d'],
-    [.91, .48, '✦', 22, '#f6d45e'],
-    [.16, .65, '✳', 13, '#f08a9d'],
-    [.83, .70, '✧', 16, '#f08a9d']
+    [.13, .17, 'eight', 10, '#f6d45e'], [.87, .22, 'four', 8, '#f08a9d'],
+    [.08, .39, 'outline', 8, '#f08a9d'], [.91, .48, 'four', 11, '#f6d45e'],
+    [.16, .65, 'eight', 7, '#f08a9d'], [.83, .70, 'outline', 8, '#f08a9d']
   ];
-
-  sparkles.forEach(([x, y, char, size, color]) => {
-    ctx.fillStyle = color;
-    ctx.font = `${size * scale}px Georgia, serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(char, W * x, H * y);
+  sparkles.forEach(([x, y, type, size, color]) => {
+    ctx.shadowColor = color + '88';
+    ctx.shadowBlur = 8 * scale;
+    drawIOSSparkle(ctx, W * x, H * y, size * scale, color, type);
+    ctx.shadowBlur = 0;
   });
-
   ctx.restore();
 
-  // 사진 프레임과 사진
+  // 사진 프레임과 사진: 모든 이미지가 사용자가 업로드한 data URL인지 확인
   const cards = [...treeStage.querySelectorAll('.photo-card')];
-
   for (const card of cards) {
     const index = Number(card.dataset.index);
     const photo = photos[index];
-
     if (!photo) continue;
-
-    if (
-      typeof photo.src !== 'string' ||
-      !photo.src.startsWith('data:image/')
-    ) {
-      throw new Error(
-        '사진 원본을 안전하게 불러오지 못했어요. 사진을 다시 추가해주세요.'
-      );
+    if (typeof photo.src !== 'string' || !photo.src.startsWith('data:image/')) {
+      throw new Error('사진 원본을 안전하게 불러오지 못했어요. 사진을 다시 추가해주세요.');
     }
-
     const img = new Image();
     img.src = photo.src;
-
     try {
-      if (img.decode) {
-        await img.decode();
-      } else {
-        await new Promise((resolve, reject) => {
-          img.onload = resolve;
-          img.onerror = reject;
-        });
-      }
+      if (img.decode) await img.decode();
+      else await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+      });
     } catch (_) {
       throw new Error('사진을 불러오지 못했어요. 사진을 다시 추가해주세요.');
     }
@@ -582,178 +610,100 @@ async function renderIOSPosterPNG() {
     const y = stageY + card.offsetTop * scale;
     const cw = card.offsetWidth * scale;
     const ch = card.offsetHeight * scale;
-
     const style = getComputedStyle(card);
-
-    const angle =
-      (parseFloat(style.getPropertyValue('--r')) || 0) *
-      Math.PI / 180;
-
+    const angle = (parseFloat(style.getPropertyValue('--r')) || 0) * Math.PI / 180;
     const padX = parseFloat(style.paddingLeft) * scale;
     const padTop = parseFloat(style.paddingTop) * scale;
-    const border = Math.max(
-      1,
-      parseFloat(style.borderLeftWidth) * scale || 1
-    );
-
-    const photoSize = Math.max(
-      1,
-      cw - padX * 2 - border * 2
-    );
+    const padBottom = parseFloat(style.paddingBottom) * scale;
+    const border = Math.max(1, parseFloat(style.borderLeftWidth) * scale || 1);
+    const photoSize = Math.max(1, cw - padX * 2 - border * 2);
 
     ctx.save();
-
     ctx.translate(x + cw / 2, y + ch / 2);
     ctx.rotate(angle);
     ctx.translate(-cw / 2, -ch / 2);
-
     ctx.shadowColor = 'rgba(7,24,39,.40)';
     ctx.shadowBlur = 12 * scale;
     ctx.shadowOffsetX = 2 * scale;
     ctx.shadowOffsetY = 5 * scale;
-
     ctx.fillStyle = '#f4efe3';
     ctx.fillRect(0, 0, cw, ch);
-
     ctx.shadowColor = 'transparent';
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = border;
-
-    ctx.strokeRect(
-      border / 2,
-      border / 2,
-      cw - border,
-      ch - border
-    );
+    ctx.strokeRect(border / 2, border / 2, cw - border, ch - border);
 
     const ix = padX + border;
     const iy = padTop + border;
-    const iw = Math.min(
-      photoSize,
-      cw - ix - padX - border
-    );
+    const iw = Math.min(photoSize, cw - ix - padX - border);
     const ih = iw;
-
     ctx.save();
-
     ctx.beginPath();
     ctx.rect(ix, iy, iw, ih);
     ctx.clip();
-
     ctx.filter = 'saturate(.88) contrast(1.03)';
-
-    const ratio = Math.max(
-      iw / img.naturalWidth,
-      ih / img.naturalHeight
-    );
-
+    const ratio = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
     const dw = img.naturalWidth * ratio;
     const dh = img.naturalHeight * ratio;
-
-    ctx.drawImage(
-      img,
-      ix + (iw - dw) / 2,
-      iy + (ih - dh) / 2,
-      dw,
-      dh
-    );
-
+    ctx.drawImage(img, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh);
     ctx.filter = 'none';
     ctx.restore();
 
     ctx.fillStyle = '#5e554a';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.font = `${Math.max(9, 8 * scale)}px Georgia, serif`;
-
-    ctx.fillText(
-      `MEMORY · ${String(index + 1).padStart(2, '0')}`,
-      7 * scale,
-      ch - 4 * scale
-    );
-
+    ctx.font = `${Math.max(9, 8 * scale)}px 'Jua', sans-serif`;
+    ctx.fillText(`MEMORY · ${String(index + 1).padStart(2, '0')}`, 7 * scale, ch - 4 * scale);
     ctx.restore();
   }
 
   // 하단 문구
-  const subtitle =
-    document.getElementById('posterSub').textContent || '';
-
+  const subtitle = document.getElementById('posterSub').textContent || '';
   const titleEl = document.getElementById('posterTitle');
-
-  const titleLines = (
-    titleEl.innerText || titleEl.textContent || ''
-  ).split(/\n+/).filter(Boolean);
-
+  const titleLines = (titleEl.innerText || titleEl.textContent || '').split(/\n+/).filter(Boolean);
   ctx.save();
-
   ctx.textAlign = 'center';
   ctx.fillStyle = '#f1a093';
-  ctx.font = `italic ${Math.max(18, 15 * scale)}px Georgia, serif`;
-
+  ctx.font = `italic ${Math.max(18, 15 * scale)}px 'DM Serif Display', serif`;
   ctx.fillText(subtitle, W / 2, H * .785);
-
   ctx.fillStyle = '#f18c7e';
   ctx.strokeStyle = '#7c2e36';
   ctx.lineWidth = 1.5 * scale;
-
   const titleFont = Math.max(44, 70 * scale);
-
-  ctx.font = `${titleFont}px Georgia, serif`;
-
+  ctx.font = `${titleFont}px 'DM Serif Display', serif`;
   titleLines.forEach((line, i) => {
     const y = H * .855 + i * titleFont * .82;
-
     ctx.strokeText(line, W / 2, y);
     ctx.fillText(line, W / 2, y);
   });
-
   ctx.fillStyle = '#f0e7d4';
-  ctx.font = `${Math.max(12, 10 * scale)}px Arial, sans-serif`;
-
+  ctx.font = `${Math.max(12, 10 * scale)}px 'Jua', sans-serif`;
   ctx.textAlign = 'left';
-
-  ctx.fillText(
-    `✳ ${document.getElementById('posterDate').textContent}`,
-    W * .1,
-    H * .93
-  );
-
+  drawIOSSparkle(ctx, W * .1 - 13 * scale, H * .93 - 4 * scale, 4 * scale, '#f0e7d4', 'eight');
+  ctx.fillText(document.getElementById('posterDate').textContent, W * .1, H * .93);
   ctx.textAlign = 'right';
   ctx.fillText('Little Archive', W * .9, H * .93);
-
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(212,209,196,.7)';
-  ctx.font = `${Math.max(10, 8 * scale)}px Arial, sans-serif`;
-
+  ctx.font = `${Math.max(10, 8 * scale)}px 'Jua', sans-serif`;
   ctx.fillText('@hee_archive_', W / 2, H * .978);
-
   ctx.restore();
 
-  // Safari에서 toBlob 대신 data URL 방식으로 PNG 추출
+  // Safari에서 toBlob이 아닌 data URL 방식으로 PNG를 추출
   let dataUrl;
-
   try {
     dataUrl = canvas.toDataURL('image/png');
   } catch (error) {
     console.error('iOS canvas export error:', error);
     throw new Error(`아이폰 PNG 변환 실패: ${error.message}`);
   }
-
   if (!dataUrl || dataUrl === 'data:,') {
-    throw new Error(
-      'PNG 이미지 생성에 실패했어요. 사진 수를 줄여 다시 시도해주세요.'
-    );
+    throw new Error('PNG 이미지 생성에 실패했어요. 사진 수를 줄여 다시 시도해주세요.');
   }
-
   const base64 = dataUrl.split(',')[1];
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
-
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return new Blob([bytes], { type: 'image/png' });
 }
 
@@ -782,15 +732,13 @@ function isIOSDevice() {
 // 아이폰 전용: 캔버스 변환 없이 포스터 DOM을 팝업에 표시
 function openIOSCaptureModal() {
   if (!iosPosterPreview) {
-    throw new Error(
-      '아이폰 저장 미리보기 영역을 찾지 못했어요. 페이지를 새로고침한 뒤 다시 시도해주세요.'
-    );
+    throw new Error('아이폰 저장 미리보기 영역을 찾지 못했어요. 페이지를 새로고침한 뒤 다시 시도해주세요.');
   }
 
   const clonedPoster = poster.cloneNode(true);
 
+  // 복제본에서는 드래그 상태를 제거하고 원본 포스터의 표시 크기를 유지
   clonedPoster.id = 'iosPosterClone';
-
   clonedPoster.querySelectorAll('.photo-card.dragging').forEach(card => {
     card.classList.remove('dragging');
   });
@@ -812,7 +760,6 @@ function openIOSCaptureModal() {
 
   saveModal.classList.add('ios-capture-mode');
   saveModal.hidden = false;
-
   document.body.classList.add('save-modal-open');
 }
 
@@ -911,18 +858,15 @@ saveButton.addEventListener('click', async () => {
     // 폰트 로딩 대기
     if (document.fonts) {
       await document.fonts.ready;
-
-      await Promise.all([
-        document.fonts.load('1em "DM Serif Display"'),
-        document.fonts.load('1em "Gowun Batang"'),
-        document.fonts.load('1em "Jua"')
-      ]);
     }
 
     // 화면 렌더링 대기
     await new Promise(resolve => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
+
+    // 모든 기기에서 동일한 HTML/CSS 포스터를 캡처합니다.
+    // iOS는 메모리 사용량을 고려해 scale 2, PC/Android는 기존 scale 3을 유지합니다.
 
     if (!window.html2canvas) {
       throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
@@ -942,6 +886,7 @@ saveButton.addEventListener('click', async () => {
 
     // 포스터 캡처
     const canvas = await html2canvas(poster, {
+      // 아이폰은 메모리 부담을 줄이기 위해 배율 2 적용
       scale: isIOSDevice() ? 2 : 3,
 
       width: posterWidth,
@@ -996,17 +941,41 @@ saveButton.addEventListener('click', async () => {
         // 드래그 중인 클래스 제거
         clonedDoc.querySelectorAll('.photo-card.dragging')
           .forEach(card => card.classList.remove('dragging'));
+
+        // 캡처 복제본에서 트리와 장식의 레이어 순서를 명시적으로 고정
+        const clonedStage = clonedDoc.getElementById('treeStage');
+        if (clonedStage) {
+          clonedStage.style.position = 'absolute';
+          clonedStage.style.zIndex = '2';
+        }
+
+        clonedDoc.querySelectorAll('.photo-card').forEach(card => {
+          card.style.zIndex = '2';
+        });
+
+        const clonedTopStar = clonedDoc.querySelector('.top-star');
+        if (clonedTopStar) {
+          clonedTopStar.style.zIndex = '20';
+          clonedTopStar.style.position = 'absolute';
+        }
+
+        clonedDoc.querySelectorAll('.sparkle').forEach(star => {
+          star.style.zIndex = '5';
+        });
+
+        const clonedCaption = clonedDoc.querySelector('.poster-caption');
+        if (clonedCaption) clonedCaption.style.zIndex = '30';
       }
     });
 
+    // ========================================
     // Canvas → PNG Blob 변환
-    const blob = await new Promise((resolve, reject) => {
+    // ========================================
+
+    let blob = await new Promise((resolve, reject) => {
       try {
         canvas.toBlob(result => {
-          if (!result) {
-            return reject(new Error('PNG 변환에 실패했어요.'));
-          }
-
+          if (!result) return reject(new Error('PNG 변환에 실패했어요.'));
           resolve(result);
         }, 'image/png');
       } catch (error) {
@@ -1018,6 +987,7 @@ saveButton.addEventListener('click', async () => {
       throw new Error('이미지 변환에 실패했어요. 다시 시도해주세요.');
     }
 
+    // 저장 미리보기 열기
     openSaveModal(blob);
 
   } catch (error) {
@@ -1057,7 +1027,7 @@ shareImageButton.addEventListener('click', async () => {
     ) {
       await navigator.share({
         files: [imageFile],
-        title: 'Our Christmas Archive'
+        title: 'Our Christmas Archive',
       });
 
     } else {
